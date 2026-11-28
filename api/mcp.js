@@ -62,15 +62,30 @@ export default async function handler(req, res) {
     return;
   }
 
+  if (req.method === "GET") {
+    // Lets Claude's connection check and browser visits confirm the server is live
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        name: "mcp-engineer-marium",
+        version: "1.0.0",
+        status: "Active",
+        transport: "streamable-http",
+        endpoint: "POST /mcp",
+      })
+    );
+    return;
+  }
+
   if (req.method !== "POST") {
-    // This server is stateless, so it has no SSE stream on GET
     res.statusCode = 405;
     res.setHeader("Content-Type", "application/json");
-    res.setHeader("Allow", "POST, OPTIONS");
+    res.setHeader("Allow", "GET, POST, OPTIONS");
     res.end(
       JSON.stringify({
         jsonrpc: "2.0",
-        error: { code: -32000, message: "Method not allowed. Send MCP requests with POST." },
+        error: { code: -32000, message: "Method not allowed." },
         id: null,
       })
     );
