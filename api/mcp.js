@@ -47,14 +47,30 @@ function buildServer() {
 }
 
 export default async function handler(req, res) {
+  // CORS headers so remote and browser-based checks can reach the endpoint
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version"
+  );
+  res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
+
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
   if (req.method !== "POST") {
+    // This server is stateless, so it has no SSE stream on GET
     res.statusCode = 405;
     res.setHeader("Content-Type", "application/json");
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "POST, OPTIONS");
     res.end(
       JSON.stringify({
         jsonrpc: "2.0",
-        error: { code: -32000, message: "Method not allowed. Use POST." },
+        error: { code: -32000, message: "Method not allowed. Send MCP requests with POST." },
         id: null,
       })
     );
@@ -63,7 +79,7 @@ export default async function handler(req, res) {
 
   try {
     const server = buildServer();
-    // Stateless mode: no session IDs, works well on serverless
+    // Stateless mode: no session IDs, which suits serverless functions
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
       transport.close();
